@@ -1,0 +1,51 @@
+{
+  "name": "zaylman Profilarr Dictionary",
+  "version": "2.0.0",
+  "description": "Personal Profilarr database: Servers@Home Combined Database plus my own Profilarr changes.",
+  "arr_types": [
+    "radarr",
+    "sonarr"
+  ],
+  "dependencies": {
+    "https://github.com/Dictionarry-Hub/schema": "1.1.0"
+  },
+  "authors": [
+    {
+      "name": "serversathome"
+    }
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/zaylman/profilarr-dictionary",
+  "links": {
+    "homepage": "https://github.com/zaylman/profilarr-dictionary",
+    "issues": "https://github.com/zaylman/profilarr-dictionary/issues"
+  },
+  "profilarr": {
+    "minimum_version": "2.0.0"
+  },
+  "tags": [
+    "dictionarry",
+    "dumpstarr",
+    "combined"
+  ],
+  "upstream": {
+    "dictionarry": {
+      "repo": "https://github.com/Dictionarry-Hub/database",
+      "branch": "v2",
+      "sha": "5637d9ce"
+    },
+    "dumpstarr": {
+      "repo": "https://github.com/Dumpstarr/Database",
+      "branch": "stable",
+      "sha": "d1693be0"
+    },
+    "synced_at": "2026-11-08 11:56 UTC",
+    "namespaced_custom_formats": 52,
+    "namespaced_regular_expressions": 157
+  },
+  "personal": {
+    "upstream": "https://github.com/serversathome/profilarr",
+    "upstream_commit": "e8f9f675",
+    "personal_changes": 91
+  }
+}
