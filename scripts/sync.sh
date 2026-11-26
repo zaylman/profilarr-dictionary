@@ -54,7 +54,7 @@ log "Profilarr database #$db_id ($up_norm @ $upstream_sha)"
 # 3. Stage upstream ops + personal changes, and verify they all apply.
 mkdir -p "$TMP/ops"
 user_count="$(python3 -I - "$TMP/profilarr.db" "$db_id" "$clone" "$TMP/ops" <<'PY'
-import glob, os, re, shutil, sqlite3, sys
+import glob, os, re, sqlite3, sys
 
 snap, db_id, clone, out = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
 
@@ -64,11 +64,58 @@ def seq(path):
         sys.exit(f"unexpected op file name: {path}")
     return int(m.group(1))
 
-upstream = sorted(glob.glob(os.path.join(clone, "ops", "*.sql")), key=seq)
-if not upstream:
+# Ether refuses any PRAGMA (and a few other keywords) in database ops and
+# always applies them with foreign keys ON. Upstream wraps its snapshot in
+# "PRAGMA foreign_keys = OFF/ON", so drop those lines; the replay below
+# proves the snapshot still applies with foreign keys enforced.
+FK_PRAGMA = re.compile(r"(?im)^\s*PRAGMA\s+foreign_keys\s*=\s*\w+\s*;[ \t]*\r?$\n?")
+ETHER_UNSAFE = re.compile(
+    r"(?i)\b(ATTACH|DETACH|PRAGMA|VACUUM|VIRTUAL|load_extension|readfile|writefile|fts3_tokenizer)\b"
+)
+
+def strip_strings_and_comments(s):
+    # Same rules as Ether's stripSQLStringsAndComments.
+    out, i, quoted = [], 0, False
+    while i < len(s):
+        c = s[i]
+        if quoted:
+            if c == "'":
+                if s[i + 1:i + 2] == "'":
+                    i += 2
+                    continue
+                quoted = False
+            i += 1
+            continue
+        if c == "'":
+            quoted = True
+            out.append(" ")
+            i += 1
+            continue
+        if c == "-" and s[i + 1:i + 2] == "-":
+            while i < len(s) and s[i] != "\n":
+                i += 1
+            out.append("\n")
+            continue
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+def check_ether_safe(name, text):
+    found = sorted({m.upper() for m in ETHER_UNSAFE.findall(strip_strings_and_comments(text))})
+    if found:
+        sys.exit(f"{name} uses SQL Ether refuses: {', '.join(found)}")
+
+upstream_src = sorted(glob.glob(os.path.join(clone, "ops", "*.sql")), key=seq)
+if not upstream_src:
     sys.exit("upstream clone has no ops/*.sql files")
-for f in upstream:
-    shutil.copy2(f, out)
+upstream = []
+for f in upstream_src:
+    text = FK_PRAGMA.sub("", open(f).read())
+    check_ether_safe(os.path.basename(f), text)
+    dest = os.path.join(out, os.path.basename(f))
+    with open(dest, "w") as fh:
+        fh.write(text)
+    upstream.append(dest)
 
 src = sqlite3.connect(f"file:{snap}?mode=ro", uri=True)
 rows = src.execute(
@@ -88,8 +135,11 @@ with open(user_file, "w") as fh:
             sql += ";"
         fh.write(f"\n-- op {op_id}: {title}\n{sql}\n")
 
-# Replay schema + every staged op in order, the way Ether and Profilarr do.
+check_ether_safe(os.path.basename(user_file), open(user_file).read())
+
+# Replay schema + every staged op in order with foreign keys ON, as Ether does.
 db = sqlite3.connect(":memory:")
+db.execute("PRAGMA foreign_keys = ON")
 schema = sorted(glob.glob(os.path.join(clone, "deps", "schema", "ops", "*.sql")), key=seq)
 if not schema:
     sys.exit("upstream clone has no deps/schema/ops/*.sql files")
@@ -107,6 +157,9 @@ for op_id, sql, title in rows:
         sys.exit(f"personal change op {op_id} ({title}) failed: {e}")
     if db.total_changes == before:
         no_effect.append(f"{op_id} ({title})")
+violations = db.execute("PRAGMA foreign_key_check").fetchall()
+if violations:
+    sys.exit(f"foreign key violations after replay: {violations[:5]}")
 for item in no_effect:
     print(f"warning: personal change op {item} had no effect", file=sys.stderr)
 print(len(rows))
