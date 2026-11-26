@@ -14,8 +14,6 @@
 --   Namespaced regular_expressions: 157
 -- ============================================================================
 
-PRAGMA foreign_keys = OFF;
-
 -- ===== Layer 1: Dictionarry (unmodified) =====
 
 -- tags: 61 rows
@@ -17162,6 +17160,3 @@ INSERT OR IGNORE INTO "test_releases" ("entity_type", "entity_tmdb_id", "title",
 INSERT OR IGNORE INTO "test_releases" ("entity_type", "entity_tmdb_id", "title", "size_bytes", "languages", "indexers", "flags") VALUES ('series', 60625, '	Rick and Morty S09E04 A Ricker Runs Through It 1080p AMZN WEB-DL DDP5 1 H 264-Kitsune', 858993459, '["English"]', '[]', '[]');
 INSERT OR IGNORE INTO "test_releases" ("entity_type", "entity_tmdb_id", "title", "size_bytes", "languages", "indexers", "flags") VALUES ('series', 60625, 'Rick.and.Morty.S09E04.A.Ricker.Runs.Through.It.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb', 858993459, '["English"]', '[]', '[]');
 INSERT OR IGNORE INTO "test_releases" ("entity_type", "entity_tmdb_id", "title", "size_bytes", "languages", "indexers", "flags") VALUES ('series', 2316, 'The.Office.US.S09E15.Couples.Discount.Extended.Cut.1080p.AMZN.WEB-DL.DDP5.1.H.264-FLUX', 2576980378, '["English"]', '[]', '[]');
-
-
-PRAGMA foreign_keys = ON;
